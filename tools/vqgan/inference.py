@@ -72,7 +72,11 @@ def main(input_path, output_path, config_name, checkpoint_path, device):
         logger.info(f"Processing in-place reconstruction of {input_path}")
 
         # Load audio
-        audio, sr = torchaudio.load(str(input_path))
+        # TorchAudio 2.10 delegates file loading to TorchCodec, which does not
+        # publish Windows wheels. SoundFile is already a Fish Speech dependency
+        # and keeps the reference-audio path working on native Windows.
+        audio_array, sr = sf.read(str(input_path), dtype="float32", always_2d=True)
+        audio = torch.from_numpy(audio_array.T.copy())
         if audio.shape[0] > 1:
             audio = audio.mean(0, keepdim=True)
         audio = torchaudio.functional.resample(
